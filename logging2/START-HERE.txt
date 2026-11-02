@@ -1,0 +1,95 @@
+Terminal audit 0.5
+
+This ZIP contains three files:
+  terminal-audit.pyz          Recorder, installer, parser and replay CLI.
+  terminal-log-viewer.html    Offline viewer; keep on your own computer.
+  START-HERE.txt             These instructions.
+
+REMOTE HOST
+Requires Linux, Python 3.8+, coreutils and Bash 4.4+ or zsh.
+No pip packages, daemon, database, asciinema or tmux dependency.
+Copy only terminal-audit.pyz to the host if preferred.
+Run as the user whose terminals should be recorded (without sudo):
+
+  python3 terminal-audit.pyz install
+
+Install detects Bash/zsh, refreshes old managed hooks/runtime files, and checks
+real command/output recording. Look for "passed": true.
+When run from an unrecorded interactive terminal, install then opens a recorded
+shell immediately IN THAT TERMINAL. No source/relogin step is needed there.
+Type exit to leave it and return to the original shell (which may be unrecorded).
+If already recorded, install retains the current recorder and avoids nesting.
+Other existing terminals/panes are not activated automatically. Before work starts,
+run source ~/.bashrc once in each existing idle Bash shell (or source the zsh rc).
+Fresh supported shells load the installed hooks automatically.
+For scripted provisioning or an install-only operation:
+
+  python3 terminal-audit.pyz install --no-activate
+
+Noninteractive installs never open a recorded shell. Installation is per user,
+not systemwide coverage of all existing users or terminals.
+Repeat the recording check with:
+
+  python3 terminal-audit.pyz verify
+
+LOGS
+Default: ~/terminal-audit-logs
+Installed runtime: ~/.local/lib/terminal-audit
+Startup files are backed up before managed hooks are updated.
+Existing recordings are never deleted. An explicit TERMINAL_AUDIT_DIR overrides
+the default. Before v0.4.2, the default was ~/participant_env/verbose-log/logs;
+older logs stay there and remain readable by passing their path explicitly.
+
+Export command/output blocks, then copy commands.jsonl to your computer:
+
+  python3 terminal-audit.pyz commands --format jsonl > commands.jsonl
+
+Open terminal-log-viewer.html locally and import commands.jsonl for search.
+Import original *.session.jsonl files for raw replay.
+Avoid printing logs inside a recorded terminal: that display is recorded again.
+Raw terminal bytes use base64 to preserve data; base64 is not encryption.
+Interactive PTY output combines stdout/stderr. Background output is attributed
+to terminal intervals; arbitrary subprocess ownership cannot be proven.
+
+OPTIONAL SETTINGS
+Before the managed startup block in .bashrc/.zshrc:
+
+  export TERMINAL_AUDIT_MACHINE_ID=jump-01
+  export TERMINAL_AUDIT_DIR="$HOME/terminal-audit-logs"
+
+Use a unique stable machine ID per host. Logs may contain typed secrets.
+
+UNINSTALL
+  python3 terminal-audit.pyz uninstall
+
+Removes startup hooks, retains logs. Exit existing recorded shells to stop them.
+
+For a clean deployment folder, extract this ZIP into an empty directory.
+Extracting over an earlier release does not remove that release's source tree.
+
+FIND YOUR CURRENT RECORDING
+  python3 terminal-audit.pyz status
+
+recording_file identifies the file matching the inherited recorder session,
+including a log moved with its directory. configured_log_dir describes future
+startup, not necessarily an older running session. no_shutdown_recorded means no
+shutdown event was found; it does not independently prove the writer is healthy.
+A pipe alone is not proof of recording. After an upgrade, use a fresh terminal
+or SSH connection; an existing recorder continues using its original open file.
+
+DEFAULT PROCESSING DIRECTORY
+The commands subcommand accepts no path: it uses TERMINAL_AUDIT_DIR when set,
+otherwise ~/terminal-audit-logs. Explicit paths still override this default:
+
+  python3 terminal-audit.pyz commands --format jsonl > commands.jsonl
+  python3 terminal-audit.pyz commands --contains error --format jsonl > errors.jsonl
+  python3 terminal-audit.pyz commands /path/to/other/logs --format jsonl > other.jsonl
+
+The parser default is the configured directory, not necessarily an older running
+recorder's moved file. Use status to locate an older recording, then pass its
+actual directory explicitly if needed.
+
+VIEWER TIMEZONE
+Readable timestamps, text exports and time-range filters use Pacific time
+(America/Los_Angeles), with PST/PDT shown as appropriate. Raw JSON timestamps
+remain UTC for accurate cross-machine ordering and interchange.
